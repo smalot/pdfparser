@@ -1249,8 +1249,13 @@ class PDFObject
             do {
                 $oldCommand = $command;
 
-                // Search for parentheses string () format
-                if (preg_match('/^ *\((.*?)(?<![^\\\\]\\\\)\) *(-?[\d.]+)?/', $command, $tjmatch)) {
+                // Search for parentheses string () format, which may contain
+                // balanced pairs of unescaped parentheses. If they are not
+                // balanced, the string ends at the first unescaped one.
+                if (
+                    preg_match('/^ *\(((?:[^()\\\\]++|\\\\.|\((?1)\))*+)\) *(-?[\d.]+)?/s', $command, $tjmatch)
+                    || preg_match('/^ *\((.*?)(?<![^\\\\]\\\\)\) *(-?[\d.]+)?/', $command, $tjmatch)
+                ) {
                     $subcommand[] = [
                         self::TYPE => '(',
                         self::OPERATOR => 'TJ',
