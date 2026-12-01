@@ -752,13 +752,13 @@ class Page extends PDFObject
                 case 'cm':
                     $newConcatTm = (array) explode(' ', $command['c']);
                     $TempMatrix = [];
-                    // Multiply with previous concatTm
-                    $TempMatrix[0] = (float) $concatTm[0] * (float) $newConcatTm[0] + (float) $concatTm[1] * (float) $newConcatTm[2];
-                    $TempMatrix[1] = (float) $concatTm[0] * (float) $newConcatTm[1] + (float) $concatTm[1] * (float) $newConcatTm[3];
-                    $TempMatrix[2] = (float) $concatTm[2] * (float) $newConcatTm[0] + (float) $concatTm[3] * (float) $newConcatTm[2];
-                    $TempMatrix[3] = (float) $concatTm[2] * (float) $newConcatTm[1] + (float) $concatTm[3] * (float) $newConcatTm[3];
-                    $TempMatrix[4] = (float) $concatTm[4] * (float) $newConcatTm[0] + (float) $concatTm[5] * (float) $newConcatTm[2] + (float) $newConcatTm[4];
-                    $TempMatrix[5] = (float) $concatTm[4] * (float) $newConcatTm[1] + (float) $concatTm[5] * (float) $newConcatTm[3] + (float) $newConcatTm[5];
+                    // The new matrix is applied first: CTM' = new x old (ISO 32000-1, 8.4.4)
+                    $TempMatrix[0] = (float) $newConcatTm[0] * (float) $concatTm[0] + (float) $newConcatTm[1] * (float) $concatTm[2];
+                    $TempMatrix[1] = (float) $newConcatTm[0] * (float) $concatTm[1] + (float) $newConcatTm[1] * (float) $concatTm[3];
+                    $TempMatrix[2] = (float) $newConcatTm[2] * (float) $concatTm[0] + (float) $newConcatTm[3] * (float) $concatTm[2];
+                    $TempMatrix[3] = (float) $newConcatTm[2] * (float) $concatTm[1] + (float) $newConcatTm[3] * (float) $concatTm[3];
+                    $TempMatrix[4] = (float) $newConcatTm[4] * (float) $concatTm[0] + (float) $newConcatTm[5] * (float) $concatTm[2] + (float) $concatTm[4];
+                    $TempMatrix[5] = (float) $newConcatTm[4] * (float) $concatTm[1] + (float) $newConcatTm[5] * (float) $concatTm[3] + (float) $concatTm[5];
                     $concatTm = $TempMatrix;
                     break;
                     /*
