@@ -188,6 +188,144 @@ class RobustnessTest extends TestCase
     }
 
     /**
+     * A form XObject that invokes itself made Form::getText() recurse until
+     * the memory was exhausted, a fatal error. The form is skipped while its
+     * own content is parsed.
+     */
+    public function testFormXObjectInvokingItselfDoesNotRecurseInfinitely(): void
+    {
+        $text = $this->getTextOfPageInvokingForms('/Fm5 Do', [
+            5 => 'BT (a) Tj ET /Fm5 Do',
+        ]);
+
+        $this->assertSame('a', $text);
+    }
+
+    /**
+     * Same for two form XObjects that invoke each other.
+     */
+    public function testFormXObjectsInvokingEachOtherDoNotRecurseInfinitely(): void
+    {
+        $text = $this->getTextOfPageInvokingForms('/Fm5 Do', [
+            5 => 'BT (a) Tj ET /Fm6 Do',
+            6 => 'BT (b) Tj ET /Fm5 Do',
+        ]);
+
+        $this->assertSame('ab', $text);
+    }
+
+    /**
+     * Each XObject provides its text once per page: a form XObject that a
+     * page invokes twice provides its text once.
+     */
+    public function testFormXObjectInvokedTwiceProvidesItsTextOnce(): void
+    {
+        $text = $this->getTextOfPageInvokingForms('/Fm5 Do /Fm5 Do', [
+            5 => 'BT (a) Tj ET',
+        ]);
+
+        $this->assertSame('a', $text);
+    }
+
+    /**
+     * A chain of form XObjects, each of which invokes the next one twice,
+     * made the number of invocations double with each form, without any
+     * cycle: 2^41 - 1 invocations here. Each form provides its text once.
+     */
+    public function testFormXObjectsInvokingEachOtherSeveralTimesProvideTheirTextOnce(): void
+    {
+        $forms = [];
+        for ($number = 5; $number < 45; ++$number) {
+            $forms[$number] = 'BT (x) Tj ET /Fm'.($number + 1).' Do /Fm'.($number + 1).' Do';
+        }
+        $forms[45] = 'BT (x) Tj ET';
+
+        $text = $this->getTextOfPageInvokingForms('/Fm5 Do', $forms);
+
+        $this->assertSame(41, substr_count($text, 'x'));
+    }
+
+    /**
+     * A page, which invokes itself as an XObject, made Page::getText()
+     * recurse until the memory was exhausted.
+     */
+    public function testPageInvokingItselfAsXObjectDoesNotRecurseInfinitely(): void
+    {
+        $content = 'BT (a) Tj ET /Pg3 Do';
+        $pdf = $this->createPdf([
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            3 => '<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Pg3 3 0 R >> >> /Contents 4 0 R >>',
+            4 => '<< /Length '.\strlen($content)." >>\nstream\n".$content."\nendstream",
+        ]);
+
+        $text = $this->getParserInstance()->parseContent($pdf)->getText();
+
+        $this->assertSame('a', $text);
+    }
+
+    /**
+     * The XObjects invoked by a page don't prevent another page, or another
+     * call for the same page, from providing their text. getTextArray() lost
+     * the text of an XObject without /Type entry, as Page::getTextArray()
+     * parses the content twice. A later getText() lost it too.
+     */
+    public function testXObjectProvidesItsTextOnEachPageAndCall(): void
+    {
+        $content = '/Fm6 Do /Fm7 Do';
+        $resources = '/Resources << /XObject << /Fm6 6 0 R /Fm7 7 0 R >> >>';
+        $pdf = $this->createPdf([
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+            3 => '<< /Type /Page /Parent 2 0 R '.$resources.' /Contents 5 0 R >>',
+            4 => '<< /Type /Page /Parent 2 0 R '.$resources.' /Contents 5 0 R >>',
+            5 => '<< /Length '.\strlen($content)." >>\nstream\n".$content."\nendstream",
+            // A form XObject without /Type entry is parsed as PDFObject
+            6 => "<< /Subtype /Form /Length 12 >>\nstream\nBT (a) Tj ET\nendstream",
+            7 => "<< /Type /XObject /Subtype /Form /Length 12 >>\nstream\nBT (b) Tj ET\nendstream",
+        ]);
+
+        $document = $this->getParserInstance()->parseContent($pdf);
+
+        foreach ($document->getPages() as $page) {
+            $this->assertSame(['a ', 'b '], $page->getTextArray());
+            $this->assertSame(['a ', 'b '], $page->getTextArray());
+        }
+        foreach ($document->getPages() as $page) {
+            $this->assertSame('a b  ', $page->getText());
+        }
+    }
+
+    /**
+     * Provides the text of a document with a single page, which can invoke
+     * the given form XObjects. Each form can invoke all of them too, the
+     * name of a form is "Fm" followed by its object number.
+     *
+     * @param array<int, string> $forms object number (from 5 on) => content of the form
+     */
+    private function getTextOfPageInvokingForms(string $pageContent, array $forms): string
+    {
+        $xobjects = '';
+        foreach (array_keys($forms) as $number) {
+            $xobjects .= '/Fm'.$number.' '.$number.' 0 R ';
+        }
+        $resources = '/Resources << /XObject << '.$xobjects.'>> >>';
+
+        $objects = [
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            3 => '<< /Type /Page /Parent 2 0 R '.$resources.' /Contents 4 0 R >>',
+            4 => '<< /Length '.\strlen($pageContent)." >>\nstream\n".$pageContent."\nendstream",
+        ];
+        foreach ($forms as $number => $content) {
+            $objects[$number] = '<< /Type /XObject /Subtype /Form '.$resources
+                .' /Length '.\strlen($content)." >>\nstream\n".$content."\nendstream";
+        }
+
+        return $this->getParserInstance()->parseContent($this->createPdf($objects))->getText();
+    }
+
+    /**
      * Build a zlib/deflate stream that expands to $mb megabytes of NUL bytes,
      * without ever holding the expanded data in memory.
      */
