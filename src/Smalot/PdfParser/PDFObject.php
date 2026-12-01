@@ -1359,6 +1359,12 @@ class PDFObject
      */
     protected function getUniqueId(): string
     {
-        return spl_object_hash($this);
+        // spl_object_id() exists since PHP 7.2, spl_object_hash() is
+        // deprecated since PHP 8.6.
+        if (version_compare(\PHP_VERSION, '7.2.0', '<')) {
+            return spl_object_hash($this);
+        }
+
+        return (string) spl_object_id($this);
     }
 }

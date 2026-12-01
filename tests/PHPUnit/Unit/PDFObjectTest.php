@@ -299,6 +299,41 @@ class PDFObjectTest extends TestCase
     }
 
     /**
+     * An XObject that invokes itself provides its text only once. The
+     * recursion stack identifies it with getUniqueId(), which must not
+     * trigger a deprecation: PHP 8.6 deprecates spl_object_hash().
+     */
+    public function testGetTextArrayOfXObjectInvokingItself(): void
+    {
+        $document = new Document();
+        $document->init();
+
+        $xobject = new PDFObject($document, null, 'BT /F1 12 Tf 10 10 Td (a) Tj ET /Fr0 Do', new Config());
+        $page = new Page($document, new Header([
+            'Resources' => new Header([
+                'XObject' => new Header([
+                    'Fr0' => $xobject,
+                ]),
+            ]),
+            'Contents' => new ElementArray([new Element('/Fr0 Do', $document)], $document),
+        ]));
+
+        // PHPUnit reports deprecations, but the test passes nevertheless.
+        // Turn them into exceptions to let the test fail.
+        set_error_handler(function (int $severity, string $message) {
+            throw new \ErrorException($message, 0, $severity);
+        }, \E_DEPRECATED);
+
+        try {
+            $textArray = $page->getTextArray();
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame(['a '], $textArray);
+    }
+
+    /**
      * Provides the text array of a page, whose content stream invokes a form
      * XObject with the given content.
      */
