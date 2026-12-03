@@ -1359,6 +1359,13 @@ class PDFObject
      */
     protected function getUniqueId(): string
     {
+        // The value is only a marker on self::$recursionStack, so any
+        // per-object identity does. spl_object_hash() is deprecated as of PHP
+        // 8.6; spl_object_id() needs 7.2, and this library supports 7.1.
+        if (\function_exists('spl_object_id')) {
+            return (string) spl_object_id($this);
+        }
+
         return spl_object_hash($this);
     }
 }
