@@ -1019,4 +1019,28 @@ ET';
 
         $this->assertEquals([], $invalidCommand);
     }
+
+    /**
+     * Tests that the translations of nested cm operators add up, so lines
+     * that are each placed with their own cm stay apart.
+     *
+     * @see https://github.com/smalot/pdfparser/issues/858
+     */
+    public function testNestedCmTranslationsAddUp(): void
+    {
+        $line = static function (int $y, string $text): string {
+            return 'q 1 0 0 1 45 '.$y.' cm q 1 0 0 -1 0 842 cm BT 1 0 0 1 0 842 Tm /F1 10 Tf [('.$text.')] TJ ET Q Q'."\n";
+        };
+        $content = "1 0 0 -1 0 842 cm\n".$line(96, 'Telefon').$line(110, '0701234567').$line(124, 'E-post').$line(138, 'anna@example.se');
+
+        $document = $this->getParserInstance()->parseContent($this->createPdf([
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            3 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+            4 => '<< /Length '.\strlen($content)." >>\nstream\n".$content."\nendstream",
+            5 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+        ]));
+
+        $this->assertSame("Telefon\n0701234567\nE-post\nanna@example.se", trim($document->getPages()[0]->getText()));
+    }
 }

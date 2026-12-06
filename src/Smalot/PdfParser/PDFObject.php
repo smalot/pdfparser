@@ -908,11 +908,14 @@ class PDFObject
 
                         // set graphics position matrix
                     case 'cm':
+                        // cm concatenates its matrix with the current one instead of replacing it.
+                        // Only the translations are added up: the positions of text are not mapped
+                        // through the matrix, so the scale and rotation must not change them.
                         $args = preg_split('/\s+/s', $command[self::COMMAND]);
                         $current_position_cm = [
                             'a' => (float) $args[0], 'b' => (float) $args[1], 'c' => 0,
                             'i' => (float) $args[2], 'j' => (float) $args[3], 'k' => 0,
-                            'x' => (float) $args[4], 'y' => (float) $args[5], 'z' => 1,
+                            'x' => $current_position_cm['x'] + (float) $args[4], 'y' => $current_position_cm['y'] + (float) $args[5], 'z' => 1,
                         ];
                         break;
 
