@@ -5,6 +5,8 @@ require __DIR__.'/../../vendor/autoload.php';
 use PerformanceTests\Exception\PerformanceFailException;
 use PerformanceTests\Test\BalancedParenthesesFormatContentTest;
 use PerformanceTests\Test\DocumentDictionaryCacheTest;
+use PerformanceTests\Test\FormXObjectFanOutTest;
+use PerformanceTests\Test\FormXObjectRepeatedInvocationsTest;
 use PerformanceTests\Test\InlineImageDictionaryFormatContentTest;
 use PerformanceTests\Test\InlineImagesFormatContentTest;
 use PerformanceTests\Test\KernedTjArrayFormatContentTest;
@@ -17,6 +19,8 @@ $tests = [
     new MarkedContentDictionariesFormatContentTest(),
     new InlineImagesFormatContentTest(),
     new InlineImageDictionaryFormatContentTest(),
+    new FormXObjectFanOutTest(),
+    new FormXObjectRepeatedInvocationsTest(),
 ];
 
 // Run all tests, so a single run reveals every failing one

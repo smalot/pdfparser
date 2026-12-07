@@ -17,15 +17,6 @@ use Smalot\PdfParser\XObject\Image;
 
 class PDFObjectTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // The recursion stack is static and only emptied by Page::getText().
-        // An object, whose hash equals an entry of the stack, provides no text.
-        PDFObject::$recursionStack = [];
-    }
-
     public function testGetTextOnNullPage(): void
     {
         static::assertSame(' ', (new PDFObject(new Document()))->getText());
@@ -162,13 +153,11 @@ class PDFObjectTest extends TestCase
             $this->getTextArrayOfFormContent('BT /F1 12 Tf 10 10 Td (a(b(c)d)e) Tj ET')
         );
 
-        PDFObject::$recursionStack = [];
         self::assertSame(
             ['(((()))) '],
             $this->getTextArrayOfFormContent('BT /F1 12 Tf 10 10 Td ((((())))) Tj ET')
         );
 
-        PDFObject::$recursionStack = [];
         self::assertSame(
             ['a((b))c '],
             $this->getTextArrayOfFormContent('BT /F1 12 Tf 10 10 Td (a\((b)\)c) Tj ET')
@@ -214,7 +203,6 @@ class PDFObjectTest extends TestCase
             $this->getTextArrayOfFormContent('q BI /W 1 /H 1 ID (( EI Q BT /F1 12 Tf 10 10 Td (a) Tj ET')
         );
 
-        PDFObject::$recursionStack = [];
         self::assertSame(
             ['a '],
             $this->getTextArrayOfFormContent('q BI /W 1 /H 1 /X (a(b)c) ID x EI Q BT /F1 12 Tf 10 10 Td (a) Tj ET')
@@ -233,13 +221,11 @@ class PDFObjectTest extends TestCase
             $this->getTextArrayOfFormContent('q BI /W 1 /H 1 /X ] ID x EI Q BT /F1 12 Tf 10 10 Td (a) Tj ET')
         );
 
-        PDFObject::$recursionStack = [];
         self::assertSame(
             ['a '],
             $this->getTextArrayOfFormContent('/P <</A ]>> BDC BT /F1 12 Tf 10 10 Td (a) Tj ET EMC')
         );
 
-        PDFObject::$recursionStack = [];
         self::assertSame(
             ['a '],
             $this->getTextArrayOfFormContent('/P <</A 1>> >> BDC BT /F1 12 Tf 10 10 Td (a) Tj ET EMC')
@@ -263,10 +249,8 @@ class PDFObjectTest extends TestCase
         // Same text as without the superfluous Q operators
         $content = 'BT /F1 12 Tf 10 10 Td (a) Tj ET q 1 0 0 1 50 50 cm BT /F1 12 Tf 10 10 Td (b) Tj ET Q';
 
-        PDFObject::$recursionStack = [];
         $expected = $this->getTextArrayOfFormContent($content);
 
-        PDFObject::$recursionStack = [];
         self::assertSame(
             $expected,
             $this->getTextArrayOfFormContent('Q Q '.$content.' Q')

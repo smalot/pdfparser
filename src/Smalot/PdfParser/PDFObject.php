@@ -54,11 +54,24 @@ class PDFObject
     private const SECTIONS_CHUNK_SIZE = 1024 * 1024;
 
     /**
-     * The recursion stack.
+     * The XObjects the current page has invoked, unique id => true. Each
+     * XObject provides its text once per page, so XObjects that invoke each
+     * other cannot recurse without end, and forms that invoke other forms
+     * several times cannot make the number of invocations grow exponentially.
      *
-     * @var array
+     * Emptied when the text of a page is requested.
+     *
+     * @var array<string, true>
      */
     public static $recursionStack = [];
+
+    /**
+     * Number of XObjects whose content is being parsed. 0 while the content
+     * of a page is parsed.
+     *
+     * @var int
+     */
+    private static $xobjectDepth = 0;
 
     /**
      * @var Document|null
@@ -849,7 +862,12 @@ class PDFObject
         $clipped_font = [];
         $clipped_position_cm = [];
 
-        self::$recursionStack[] = $this->getUniqueId();
+        // No XObject is being parsed, so this is the content of a page: the
+        // XObjects invoked by a previous call must not be skipped. The page
+        // itself is not invoked as an XObject.
+        if (0 === self::$xobjectDepth) {
+            self::$recursionStack = null === $page ? [] : [$page->getUniqueId() => true];
+        }
 
         foreach ($sections as $section) {
             $commands = $this->getCommandsText($section);
@@ -936,12 +954,22 @@ class PDFObject
                             break;
                         }
 
-                        // Check this is not a circular reference.
-                        if (\in_array($xobject->getUniqueId(), self::$recursionStack, true)) {
+                        // Each XObject provides its text once per page, see
+                        // self::$recursionStack. Record the XObject itself:
+                        // its getText() may parse its content with another
+                        // object (Form, Page).
+                        $xobjectId = $xobject->getUniqueId();
+                        if (isset(self::$recursionStack[$xobjectId])) {
                             break;
                         }
+                        self::$recursionStack[$xobjectId] = true;
 
-                        $objectText = $xobject->getText($page);
+                        ++self::$xobjectDepth;
+                        try {
+                            $objectText = $xobject->getText($page);
+                        } finally {
+                            --self::$xobjectDepth;
+                        }
 
                         // If the PDFObject is a Form and doesn't have any text,
                         // skip it.
