@@ -958,4 +958,25 @@ class PageTest extends TestCase
             ]
         );
     }
+
+    public function testConsecutiveCmCommandsAreAppliedNewTimesOld(): void
+    {
+        $parser = $this->getParserInstance();
+        $filename = $this->rootDir.'/samples/Document-Word-Landscape-printedaspdf.pdf';
+        $document = $parser->parseFile($filename);
+        $pages = $document->getPages();
+        $page = $pages[0];
+
+        $dataCommands = [
+            ['t' => '', 'o' => 'BT', 'c' => ''],
+            ['t' => '', 'o' => 'cm', 'c' => '2 0 0 2 100 50'],
+            ['t' => '', 'o' => 'cm', 'c' => '1 0 0 1 20 20'],
+            ['t' => '', 'o' => 'Tm', 'c' => '1 0 0 1 0 0'],
+            ['t' => '(', 'o' => 'Tj', 'c' => 'test'],
+        ];
+
+        $dataTm = $page->getDataTm($dataCommands);
+
+        $this->assertEquals(['2', '0', '0', '2', '140', '90'], $dataTm[0][0]);
+    }
 }
