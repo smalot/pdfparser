@@ -550,6 +550,33 @@ class RawDataParserTest extends TestCase
     }
 
     /**
+     * An indirect object ends with "endobj", which some writers leave out
+     * behind a stream. The object then ends where the next one starts,
+     * instead of running into the next object and taking its dictionary.
+     *
+     * @see https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf#page=29 ISO 32000-1:2008, 7.3.10 (indirect objects)
+     */
+    public function testIterateIndirectObjectsWithoutEndobj(): void
+    {
+        $pdf = $this->createPdf([
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => "<< /Length 3 >>\nstream\nfoo\nendstream",
+            3 => '<< /Foo (bar) >>',
+        ]);
+        // Same byte offsets, without the "endobj" behind the stream
+        $pdfWithoutEndobj = str_replace("endstream\nendobj", "endstream\n      ", $pdf);
+        $this->assertNotSame($pdf, $pdfWithoutEndobj);
+
+        list($xref, $pdfData) = $this->fixture->parseHeaderAndXref($pdf);
+        $expected = iterator_to_array($this->fixture->iterateIndirectObjects($pdfData, $xref));
+
+        list($xref, $pdfData) = $this->fixture->parseHeaderAndXref($pdfWithoutEndobj);
+        $objects = iterator_to_array($this->fixture->iterateIndirectObjects($pdfData, $xref));
+
+        $this->assertSame($expected, $objects);
+    }
+
+    /**
      * parseData() provides cross-reference data and all objects at once.
      */
     public function testParseData(): void
