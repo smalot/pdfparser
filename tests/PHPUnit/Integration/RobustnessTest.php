@@ -297,6 +297,31 @@ class RobustnessTest extends TestCase
     }
 
     /**
+     * Some writers leave out the "endobj" behind a stream. Read up to the next
+     * "endobj", the content stream of a page took the dictionary of the page
+     * written right after it: the page became its own content, and getText()
+     * recursed without bound.
+     */
+    public function testContentStreamWithoutEndobjInFrontOfItsPage(): void
+    {
+        $content = 'BT /F1 12 Tf 72 712 Td (Hello) Tj ET';
+        $pdf = $this->createPdf([
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
+            3 => '<< /Length '.\strlen($content)." >>\nstream\n".$content."\nendstream",
+            4 => '<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 3 0 R >>',
+            5 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        ]);
+        // Same byte offsets, without the "endobj" behind the stream
+        $pdf = str_replace("endstream\nendobj", "endstream\n      ", $pdf);
+
+        $document = $this->getParserInstance()->parseContent($pdf);
+
+        // Without the fix, the line below does not return (fatal at the recursion site).
+        $this->assertSame('Hello', $document->getText());
+    }
+
+    /**
      * Provides the text of a document with a single page, which can invoke
      * the given form XObjects. Each form can invoke all of them too, the
      * name of a form is "Fm" followed by its object number.

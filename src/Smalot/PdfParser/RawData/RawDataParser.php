@@ -586,8 +586,9 @@ class RawDataParser
             $objContentArr[$i] = $element;
             $header = isset($element[0]) && '<<' === $element[0] ? $element : null;
             ++$i;
-        } while (('endobj' !== $element[0]) && ($offset !== $oldOffset));
-        // remove closing delimiter
+        } while (('endobj' !== $element[0]) && ('obj' !== $element[0]) && ($offset !== $oldOffset));
+        // remove closing delimiter, or the header of the next object:
+        // an object missing its "endobj" ends where the next one starts
         array_pop($objContentArr);
 
         /*
