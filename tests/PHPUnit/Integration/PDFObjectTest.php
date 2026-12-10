@@ -1002,6 +1002,30 @@ ET';
     }
 
     /**
+     * Balanced pairs of unescaped parentheses are part of the string
+     * (ISO 32000-1:2008, 7.3.4.2).
+     *
+     * @see https://github.com/smalot/pdfparser/issues/860
+     */
+    public function testGetCommandsTextTJWithBalancedParentheses(): void
+    {
+        $pdfObject = $this->getPdfObjectInstance(new Document());
+
+        $commands = $pdfObject->getCommandsText('[(A\000(B\000)C)]TJ');
+        $this->assertEquals(['A\000(B\000)C'], array_column($commands[0][self::COMMAND], self::COMMAND));
+
+        $commands = $pdfObject->getCommandsText('[(a(b(c)d)e) -20 (\(f) (g\)(h)\\\\)]TJ');
+        $this->assertEquals(
+            ['a(b(c)d)e', '-20', '\(f', 'g\)(h)\\\\'],
+            array_column($commands[0][self::COMMAND], self::COMMAND)
+        );
+
+        // unbalanced parentheses must be escaped, but some text is still found if they are not
+        $commands = $pdfObject->getCommandsText('[(a(b)]TJ');
+        $this->assertEquals(['a(b'], array_column($commands[0][self::COMMAND], self::COMMAND));
+    }
+
+    /**
      * Tests that an invalid command does not cause an error, but just
      * returns an empty array
      */
