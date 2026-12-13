@@ -359,10 +359,10 @@ class Font extends PDFObject
         /*
          * Widths array is zero indexed but table is not. We must map them based on FirstChar and LastChar
          *
-         * Note: Without the change you would see warnings in PHP 8.4 because the values of FirstChar or LastChar
-         *       can be null sometimes.
+         * Note: FirstChar and LastChar are not always present in the font details (and their values can
+         *       be null). Fall back to 0 to avoid "Undefined array key" warnings on PHP 8+.
          */
-        $width_map = array_flip(range((int) $details['FirstChar'], (int) $details['LastChar']));
+        $width_map = array_flip(range((int) ($details['FirstChar'] ?? 0), (int) ($details['LastChar'] ?? 0)));
 
         $width = null;
         $missing = [];

@@ -674,6 +674,40 @@ al;font-family:Helvetica,sans-serif;font-stretch:normal"><p><span style="font-fa
     }
 
     /**
+     * Check that calculateTextWidth() does not trigger "Undefined array key"
+     * warnings when the font details lack the FirstChar and/or LastChar keys.
+     *
+     * @see https://github.com/smalot/pdfparser/issues/731
+     */
+    public function testCalculateTextWidthNoFirstCharLastCharKey(): void
+    {
+        $document = $this->createMock(Document::class);
+
+        $header = $this->createMock(Header::class);
+        // Neither FirstChar/LastChar nor Widths are set in the details.
+        $header->method('getDetails')->willReturn([]);
+
+        $font = new Font($document, $header);
+        $font->setTable([]);
+
+        $errors = [];
+        set_error_handler(static function (int $errno, string $errstr) use (&$errors): bool {
+            $errors[] = $errstr;
+
+            return true;
+        });
+
+        try {
+            $width = $font->calculateTextWidth('foo');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $errors, 'calculateTextWidth() must not trigger PHP warnings when FirstChar/LastChar are missing');
+        $this->assertNull($width);
+    }
+
+    /**
      * Check behavior if iconv function gets input which contains illegal characters.
      *
      * In this test we create a CP1252-encoded string, which contains a character that has no counterpart in UTF-8.
