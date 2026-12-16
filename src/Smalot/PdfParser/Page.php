@@ -859,7 +859,12 @@ class Page extends PDFObject
                 case "'":
                     $Ty -= $Tl;
                     $Tm[$y] = (string) $Ty;
-                    $extractedData[] = [$Tm, $currentText];
+                    $data = [$Tm, $currentText];
+                    if ($this->config->getDataTmFontInfoHasToBeIncluded()) {
+                        $data[] = $fontId;
+                        $data[] = $fontSize;
+                    }
+                    $extractedData[] = $data;
                     break;
 
                     /*
@@ -874,10 +879,15 @@ class Page extends PDFObject
                      * Tc Set the character spacing, Tc, to charsSpace.
                      */
                 case '"':
-                    $data = explode(' ', $currentText);
+                    $parts = explode(' ', $currentText);
                     $Ty -= $Tl;
                     $Tm[$y] = (string) $Ty;
-                    $extractedData[] = [$Tm, $data[2]]; // Verify
+                    $data = [$Tm, $parts[2]]; // Verify
+                    if ($this->config->getDataTmFontInfoHasToBeIncluded()) {
+                        $data[] = $fontId;
+                        $data[] = $fontSize;
+                    }
+                    $extractedData[] = $data;
                     break;
 
                 case 'Tf':
