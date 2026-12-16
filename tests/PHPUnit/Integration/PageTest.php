@@ -537,6 +537,44 @@ class PageTest extends TestCase
         );
     }
 
+    /**
+     * Runs shown with ' and " have to carry the font info as well.
+     *
+     * @see https://github.com/smalot/pdfparser/issues/859
+     */
+    public function testDataTmFontInfoIsIncludedForQuoteOperators(): void
+    {
+        $stream = 'BT /F1 10 Tf 12 TL 1 0 0 1 45 700 Tm (First) Tj (Second) \' 0 0 (Third) " ET';
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+            "<< /Length ".\strlen($stream)." >>\nstream\n".$stream."\nendstream",
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $xref = "xref\n0 6\n0000000000 65535 f \n";
+        foreach ($objects as $i => $object) {
+            $xref .= sprintf("%010d 00000 n \n", \strlen($pdf));
+            $pdf .= ($i + 1)." 0 obj\n".$object."\nendobj\n";
+        }
+        $pdf .= $xref."trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n".\strlen($pdf)."\n%%EOF";
+
+        $config = new Config();
+        $config->setDataTmFontInfoHasToBeIncluded(true);
+        $dataTm = $this->getParserInstance($config)->parseContent($pdf)->getPages()[0]->getDataTm();
+
+        // Only the font info is checked for the " run: its text is not decoded yet.
+        $this->assertCount(3, $dataTm);
+        $this->assertSame(['First', 'Second'], \array_slice(array_column($dataTm, 1), 0, 2));
+        foreach ($dataTm as $item) {
+            $this->assertCount(4, $item);
+            $this->assertSame('F1', $item[2]);
+            $this->assertSame('10', $item[3]);
+        }
+    }
+
     public function testDataTmFontInfoHasToBeIncluded(): void
     {
         $config = new Config();
