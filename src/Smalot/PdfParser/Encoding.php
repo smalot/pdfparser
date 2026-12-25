@@ -33,6 +33,7 @@
 namespace Smalot\PdfParser;
 
 use Smalot\PdfParser\Element\ElementNumeric;
+use Smalot\PdfParser\Encoding\AbstractEncoding;
 use Smalot\PdfParser\Encoding\EncodingLocator;
 use Smalot\PdfParser\Encoding\PostScriptGlyphs;
 use Smalot\PdfParser\Exception\EncodingNotFoundException;
@@ -153,7 +154,7 @@ class Encoding extends PDFObject
 
         $className = '\\Smalot\\PdfParser\\Encoding\\'.$baseEncoding;
 
-        if (!class_exists($className)) {
+        if (!class_exists($className) || !is_subclass_of($className, AbstractEncoding::class)) {
             throw new EncodingNotFoundException('Missing encoding data for: "'.$baseEncoding.'".');
         }
 

@@ -39,6 +39,7 @@ use PHPUnitTests\TestCase;
 use Smalot\PdfParser\Document;
 use Smalot\PdfParser\Element;
 use Smalot\PdfParser\Encoding;
+use Smalot\PdfParser\Encoding\PDFDocEncoding;
 use Smalot\PdfParser\Encoding\StandardEncoding;
 use Smalot\PdfParser\Exception\EncodingNotFoundException;
 use Smalot\PdfParser\Header;
@@ -126,5 +127,38 @@ class EncodingTest extends TestCase
 
         $this->assertEquals(25, \count($objects));
         $this->assertArrayHasKey('3_0', $objects);
+    }
+
+    /**
+     * A PDF encoding dictionary referencing /BaseEncoding /PDFDocEncoding must
+     * initialize and decode glyphs without failing with a TypeError.
+     *
+     * @see https://github.com/smalot/pdfparser/issues/699
+     */
+    public function testPdfDocEncodingAsBaseEncoding(): void
+    {
+        $header = new Header(['BaseEncoding' => new Element('PDFDocEncoding')]);
+        $encoding = new Encoding(new Document(), $header);
+        $encoding->init();
+
+        $this->assertSame('\\'.PDFDocEncoding::class, $encoding->__toString());
+
+        // End-to-end parse of a PDF using /BaseEncoding /PDFDocEncoding
+        // Stream contains PDFDocEncoding bytes:
+        // 0x80 (bullet), 0xA0 (Euro), 0x93 (fi), 0xC7 (Ccedilla), 0xE9 (eacute)
+        $stream = "BT /F1 12 Tf (\x80\xA0\x93\xC7\xE9) Tj ET";
+        $pdf = $this->createPdf([
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            3 => '<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+            4 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding 6 0 R >>',
+            5 => '<< /Length '.\strlen($stream)." >>\nstream\n".$stream."\nendstream",
+            6 => '<< /Type /Encoding /BaseEncoding /PDFDocEncoding /Differences [1 /A] >>',
+            7 => '<< /Type /Encoding /BaseEncoding /PDFDocEncoding >>',
+        ]);
+
+        $document = $this->fixture->parseContent($pdf);
+
+        $this->assertSame("\u{2022}\u{20AC}\u{FB01}\u{00C7}\u{00E9}", $document->getText());
     }
 }
