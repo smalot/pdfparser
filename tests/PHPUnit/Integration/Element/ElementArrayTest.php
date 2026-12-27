@@ -173,6 +173,32 @@ class ElementArrayTest extends TestCase
         $this->assertEquals($details_reference, $details);
     }
 
+    /**
+     * Indirect numeric objects in an array, e.g. the coordinates of a form
+     * field /Rect, must be reported as numbers, not as nested arrays or
+     * object references.
+     *
+     * @see https://github.com/smalot/pdfparser/issues/738
+     */
+    public function testGetDetailsWithIndirectNumericObjects(): void
+    {
+        $document = $this->getParserInstance()->parseContent($this->createPdf([
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            3 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [4 0 R] >>',
+            4 => '<< /Type /Annot /Subtype /Widget /FT /Tx /T (PatientsIncomeSS)'
+                .' /Rect [32 0 R 33 0 R 34 0 R 35 0 R] /F 4 >>',
+            32 => '205.35',
+            33 => '717.601',
+            34 => '540.298',
+            35 => '740.74',
+        ]));
+
+        $details = $document->getObjectById('4_0')->getDetails();
+
+        $this->assertSame([205.35, 717.601, 540.298, 740.74], $details['Rect']);
+    }
+
     public function testToString(): void
     {
         $val_4 = new ElementNumeric('4');

@@ -106,7 +106,8 @@ class Header
             if ($element instanceof self && $deep) {
                 $values[$key] = $element->getDetails($deep);
             } elseif ($element instanceof PDFObject && $deep) {
-                $values[$key] = $element->getDetails(false);
+                $scalar = $element->getScalarElement();
+                $values[$key] = null !== $scalar ? (string) $scalar : $element->getDetails(false);
             } elseif ($element instanceof ElementArray) {
                 if ($deep) {
                     $values[$key] = $element->getDetails();
@@ -181,6 +182,14 @@ class Header
 
             if ($elements) {
                 $header = new self($elements->getRawContent(), null);
+            } elseif ('' !== trim($content)) {
+                // Scalar object, e.g. a number stored in an object stream.
+                $scalar_position = 0;
+                $scalar = Element::parse(trim($content), $document, $scalar_position, true);
+
+                if ([] !== $scalar) {
+                    $header = new self($scalar, $document);
+                }
             }
         }
 

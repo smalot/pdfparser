@@ -70,7 +70,8 @@ class ElementArray extends Element
             if ($element instanceof Header && $deep) {
                 $values[$key] = $element->getDetails($deep);
             } elseif ($element instanceof PDFObject && $deep) {
-                $values[$key] = $element->getDetails(false);
+                $scalar = $element->getScalarElement();
+                $values[$key] = null !== $scalar ? $scalar->getContent() : $element->getDetails(false);
             } elseif ($element instanceof self) {
                 if ($deep) {
                     $values[$key] = $element->getDetails();
@@ -93,10 +94,13 @@ class ElementArray extends Element
      */
     protected function resolveXRef(string $name)
     {
-        if (($obj = $this->value[$name]) instanceof ElementXRef) {
+        if (($obj = $this->value[$name]) instanceof ElementXRef && null !== $this->document) {
             /** @var ElementXRef $obj */
-            $obj = $this->document->getObjectById($obj->getId());
-            $this->value[$name] = $obj;
+            $object = $this->document->getObjectById($obj->getId());
+
+            if (null !== $object) {
+                $this->value[$name] = $object;
+            }
         }
 
         return $this->value[$name];

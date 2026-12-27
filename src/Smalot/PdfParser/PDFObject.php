@@ -32,6 +32,7 @@
 
 namespace Smalot\PdfParser;
 
+use Smalot\PdfParser\Element\ElementArray;
 use Smalot\PdfParser\Exception\InvalidDictionaryObjectException;
 use Smalot\PdfParser\XObject\Form;
 use Smalot\PdfParser\XObject\Image;
@@ -145,6 +146,23 @@ class PDFObject
     public function getDetails(bool $deep = true): array
     {
         return $this->header->getDetails($deep);
+    }
+
+    /**
+     * Returns the single element of an indirect scalar object, e.g. the
+     * number in "32 0 obj 205.35 endobj", or null for dictionary, array
+     * and stream objects.
+     */
+    public function getScalarElement(): ?Element
+    {
+        $elements = $this->header->getElements();
+
+        if (1 === \count($elements) && isset($elements[0])
+            && $elements[0] instanceof Element && !($elements[0] instanceof ElementArray)) {
+            return $elements[0];
+        }
+
+        return null;
     }
 
     public function getContent(): ?string
