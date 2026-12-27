@@ -114,7 +114,10 @@ class ElementDate extends ElementString
                     $name = substr($name, 0, -4).'+0000';
                 }
 
-                $format = self::$formats[\strlen($name)];
+                // "!" resets the fields missing from the date, because the PDF specification
+                // (ISO 32000-1, section 7.9.4) gives them defaults of 01 for month and day
+                // and 00 for the time, instead of today's values
+                $format = '!'.self::$formats[\strlen($name)];
                 $date = \DateTime::createFromFormat($format, $name, new \DateTimeZone('UTC'));
             } else {
                 // special cases

@@ -130,6 +130,19 @@ class ElementDateTest extends TestCase
         $this->assertEquals('2014-01-23T19:02:15-03:00', (string) $element);
         $this->assertEquals(33, $offset);
 
+        // Missing fields default to the start of the period (ISO 32000-1, section 7.9.4)
+        $element = ElementDate::parse('(D:2013)');
+        $this->assertEquals('2013-01-01T00:00:00+00:00', (string) $element);
+
+        $element = ElementDate::parse('(D:201302)');
+        $this->assertEquals('2013-02-01T00:00:00+00:00', (string) $element);
+
+        $element = ElementDate::parse('(D:20130215)');
+        $this->assertEquals('2013-02-15T00:00:00+00:00', (string) $element);
+
+        $element = ElementDate::parse('(D:2013021510)');
+        $this->assertEquals('2013-02-15T10:00:00+00:00', (string) $element);
+
         // Format invalid
         $offset = 0;
         $element = ElementDate::parse(" \n (D:2013+02'00') ", null, $offset);
