@@ -84,6 +84,14 @@ class FilterHelperTest extends TestCase
         $this->assertEquals("\x21\x5B\x33\xC0", $result);
     }
 
+    public function testDecodeFilterASCII85DecodeZeroGroup(): void
+    {
+        $compressed = '+^6b<z+^6b<~>'; // z stands for four zero bytes
+        $result = $this->fixture->decodeFilter('ASCII85Decode', $compressed);
+
+        $this->assertSame("\x21\x5B\x33\xC0\x00\x00\x00\x00\x21\x5B\x33\xC0", $result);
+    }
+
     /*
      * Tests for filter ASCIIHexDecode
      */
