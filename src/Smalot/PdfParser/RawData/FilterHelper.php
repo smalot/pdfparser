@@ -120,7 +120,7 @@ class FilterHelper
             // odd number of hexadecimal digits
             if ($eod) {
                 // EOD shall behave as if a 0 (zero) followed the last digit
-                $data = substr($data, 0, -1).'0'.substr($data, -1);
+                $data .= '0';
             } else {
                 throw new \Exception('decodeFilterASCIIHexDecode: invalid code');
             }

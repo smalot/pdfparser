@@ -131,4 +131,9 @@ class ElementHexaTest extends TestCase
 
         $this->assertEquals('pasqua, primavera, resurrezione, festa cristiana, gesù, uova di cioccolata, coniglietti, pulcini, pasquale, campane, dina rebucci, uova di pasqua, ', $element);
     }
+
+    public function testDecodeOddNumberOfDigits(): void
+    {
+        $this->assertSame('ABp', ElementHexa::decode('41427'));
+    }
 }

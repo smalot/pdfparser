@@ -68,6 +68,11 @@ class ElementHexa extends ElementString
         // Filter $value of non-hexadecimal characters
         $value = (string) preg_replace('/[^0-9a-f]/i', '', $value);
 
+        // A missing final digit is assumed to be 0
+        if (0 != \strlen($value) % 2) {
+            $value .= '0';
+        }
+
         // Check for leading zeros (4-byte hexadecimal indicator), or
         // the BE BOM
         if ('00' === substr($value, 0, 2) || 'feff' === strtolower(substr($value, 0, 4))) {

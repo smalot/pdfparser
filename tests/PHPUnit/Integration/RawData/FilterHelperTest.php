@@ -96,6 +96,13 @@ class FilterHelperTest extends TestCase
         $this->assertEquals('Compressed string', $result);
     }
 
+    public function testDecodeFilterASCIIHexDecodeOddNumberOfDigits(): void
+    {
+        $result = $this->fixture->decodeFilter('ASCIIHexDecode', '41 42 7>');
+
+        $this->assertSame('ABp', $result);
+    }
+
     /*
      * Tests for filter FlateDecode
      */
