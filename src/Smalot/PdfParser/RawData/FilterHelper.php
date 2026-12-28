@@ -166,7 +166,7 @@ class FilterHelper
         // data length
         $data_length = \strlen($data);
         // check for invalid characters
-        if (preg_match('/[^\x21-\x75,\x74]/', $data) > 0) {
+        if (preg_match('/[^\x21-\x75z]/', $data) > 0) {
             throw new \Exception('decodeFilterASCII85Decode: invalid code');
         }
         // z sequence
