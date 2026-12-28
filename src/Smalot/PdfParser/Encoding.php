@@ -63,39 +63,40 @@ class Encoding extends PDFObject
         $this->differences = [];
         $this->encoding = [];
 
+        // BaseEncoding is optional. Without it, only the codes listed in Differences are mapped.
         if ($this->has('BaseEncoding')) {
             $this->encoding = EncodingLocator::getEncoding($this->getEncodingClass())->getTranslations();
+        }
 
-            // Build table including differences.
-            $differences = $this->get('Differences')->getContent();
-            $code = 0;
+        // Build table including differences.
+        $differences = $this->get('Differences')->getContent();
+        $code = 0;
 
-            if (!\is_array($differences)) {
-                return;
+        if (!\is_array($differences)) {
+            return;
+        }
+
+        foreach ($differences as $difference) {
+            /** @var ElementNumeric $difference */
+            if ($difference instanceof ElementNumeric) {
+                $code = $difference->getContent();
+                continue;
             }
 
-            foreach ($differences as $difference) {
-                /** @var ElementNumeric $difference */
-                if ($difference instanceof ElementNumeric) {
-                    $code = $difference->getContent();
-                    continue;
-                }
-
-                // ElementName
-                $this->differences[$code] = $difference;
-                if (\is_object($difference)) {
-                    $this->differences[$code] = $difference->getContent();
-                }
-
-                // For the next char.
-                ++$code;
+            // ElementName
+            $this->differences[$code] = $difference;
+            if (\is_object($difference)) {
+                $this->differences[$code] = $difference->getContent();
             }
 
-            $this->mapping = $this->encoding;
-            foreach ($this->differences as $code => $difference) {
-                /* @var string $difference */
-                $this->mapping[$code] = $difference;
-            }
+            // For the next char.
+            ++$code;
+        }
+
+        $this->mapping = $this->encoding;
+        foreach ($this->differences as $code => $difference) {
+            /* @var string $difference */
+            $this->mapping[$code] = $difference;
         }
     }
 

@@ -127,4 +127,32 @@ class EncodingTest extends TestCase
         $this->assertEquals(25, \count($objects));
         $this->assertArrayHasKey('3_0', $objects);
     }
+
+    /**
+     * BaseEncoding is optional in an encoding dictionary, Differences has to be applied without it.
+     */
+    public function testDifferencesWithoutBaseEncoding(): void
+    {
+        $document = new Document();
+        $header = Header::parse('<< /Type /Encoding /Differences [11 /ff /fi] >>', $document);
+
+        $encoding = new Encoding($document, $header);
+        $encoding->init();
+
+        $this->assertSame(0xFB00, $encoding->translateChar(11));
+        $this->assertSame(0xFB01, $encoding->translateChar(12));
+
+        // not listed in Differences, so the caller keeps the code as it is
+        $this->assertNull($encoding->translateChar(0xE9));
+    }
+
+    /**
+     * The font of this document maps "ł" in Differences and has no BaseEncoding.
+     */
+    public function testDifferencesWithoutBaseEncodingInDocument(): void
+    {
+        $document = $this->fixture->parseFile($this->rootDir.'/samples/bugs/Issue359.pdf');
+
+        $this->assertStringContainsString('swobodnego przepływu takich danych', $document->getText());
+    }
 }
