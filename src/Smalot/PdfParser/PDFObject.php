@@ -1378,6 +1378,12 @@ class PDFObject
                 return new Font($document, $header, $content, $config);
 
             default:
+                // /Type is optional for XObjects (ISO 32000-1:2008, 8.9.5, Table 89).
+                // Without this check the image data would be read as text.
+                if ('Image' === $header->get('Subtype')->getContent()) {
+                    return new Image($document, $header, $config->getRetainImageContent() ? $content : null, $config);
+                }
+
                 return new self($document, $header, $content, $config);
         }
     }
