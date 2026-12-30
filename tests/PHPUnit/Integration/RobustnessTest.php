@@ -265,6 +265,26 @@ class RobustnessTest extends TestCase
     }
 
     /**
+     * The /Type entry of an XObject is optional. An image without it was
+     * parsed as PDFObject and its data was read as text.
+     */
+    public function testImageXObjectWithoutTypeProvidesNoText(): void
+    {
+        $content = '/Im5 Do BT (page) Tj ET';
+        $data = 'BT (image) Tj ET';
+        $pdf = $this->createPdf([
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            3 => '<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Im5 5 0 R >> >> /Contents 4 0 R >>',
+            4 => '<< /Length '.\strlen($content)." >>\nstream\n".$content."\nendstream",
+            5 => '<< /Subtype /Image /Width 4 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length '
+                .\strlen($data)." >>\nstream\n".$data."\nendstream",
+        ]);
+
+        $this->assertSame('page', trim($this->getParserInstance()->parseContent($pdf)->getText()));
+    }
+
+    /**
      * The XObjects invoked by a page don't prevent another page, or another
      * call for the same page, from providing their text. getTextArray() lost
      * the text of an XObject without /Type entry, as Page::getTextArray()
